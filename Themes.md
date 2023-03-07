@@ -116,3 +116,200 @@ module.exports = {
   },
 };
 ```
+# How to use system sensors.
+This app comes bundled with a library for accessing system sensors that's available to themes. Let's make our hello world theme display the CPU temperature instead of text.
+## Adjusting the theme info.
+Change `requiresSensors` to `true`. This will allow the theming system to properly initialise your theme. Also, if sensors are unavailable, this will prevent your theme from loading to stop any instability coming from no sensor errors.
+You'll also need to add a new controllable parameter, the sensor to be displayed and a parameter to control how often that sensor is polled. Here's out new theme info.
+```javascript
+module.exports = {
+  // Giving the app access to the functions for recreating previews and rendering frames.
+  renderFrame,
+  renderPreview,
+
+  // Providing the app with information about the theme.
+  info: {
+    title: "Hello world", // This will be displayed in the UI.
+    description: "My first theme.", // This can be much longer and can talk a bunch about the theme.
+    preview: renderPreview(), // This just inserts the preview here.
+    hasConfig: true, // We're using a configuration file, so we're keeping this on.
+    requiresSensors: true, // We're not using system sensors now, let's keep it true.
+    controllableParameters: { // This contains the controllable parameters for user customisation.
+      backgroundColour: { // We can reference these in the code, as above.
+        type: "colour", // This sets how the parameter is understood by the app and shown in the UI.
+        title: "Background Colour", // This is the custom title that'll be displayed next to the UI element for changing its value.
+        defaultValue: "#000000", // This gives the user some baseline to return to.
+      },
+      textColour: {
+        type: "colour",
+        title: "Text Colour",
+        defaultValue: "#ffffff",
+      },
+      sensorPath: {
+        type: "sensor",
+        title: "Sensor",
+      },
+      refreshFrequency: {
+        type: "range",
+        title: "Sensor refresh frequency (in ms)",
+        defaultValue: 3000,
+        min: 50,
+        max: 6000,
+        step: 2,
+        typeofValue: "integer",
+      },
+    },
+  },
+};
+```
+## Importing the library.
+The sensor library can be imported as follows:
+```javascript
+const Sensors = require("../../libraries/sensors.js");
+```
+## Initialising sensor access.
+After your width and height definitions, add this line.
+```javascript
+let sensors = new Sensors();
+```
+This will start up your theme's sensor access and get everything ready.
+## Gracefully wrapping up.
+To make sure your theme exits gracefully, you might want to add a wrap up function. This is **required** when using sensors.
+```javascript
+function wrapUp() {
+  sensors.disableSensors();
+}
+```
+## Now, let's show a value.
+The sensors API exposes a few ways to get values, but for now we'll focus on rateLimitedGetSensorValueByPath(sensorPath, valueType, ms). This function asks for a sensor path, which value we're looking for (current, min or max), and how much time should be between sensor value requests in ms.
+### Preparing to use a value.
+After our sensor definition, let's add a fallback value because the sensor info won't be received immediately.
+```javascript
+let sensorValue = "0";
+```
+### Making sure our sensor exists.
+The following code makes sure that the chosen sensor exists. Sometimes hardware changes. If it doesn't, it gives us one that a 100% exists and saves the config.
+```javascript
+if (!sensors.checkIfSensorExists(config.sensorPath)) {
+  config.sensorPath = sensors.provideExistingSensor();
+  fs.writeFileSync(path.join(__dirname, "config.json"), JSON.stringify(config));
+}
+```
+### Fetching values.
+Now, inside our renderFrame function, let's add this line:
+```javascript
+sensorValue = sensors.rateLimitedGetSensorValueByPath(config.sensorPath, "current", config.refreshFrequency);
+```
+This will fetch the sensor value every x ms and provide it to the theme, if it hasn't been x ms yet, it'll provide the old value.
+Now, edit our text line to:
+```javascript
+context.fillText("Hello Sensor: " + sensorValue, 240, 240);
+```
+This will show the value on the screen.
+### Housekeeping.
+Now, to render previews correctly, you need to reinstantiate sensors every time parameters are applied. To make things simple, just change your renderPreview function to this:
+```javascript
+function renderPreview() {
+  sensors = new Sensors();
+  reloadConfig();
+  return renderFrame();
+}
+```
+## Final code.
+If you've followed this guide, this is the code you should end up with:
+```javascript
+const { createCanvas } = require("@napi-rs/canvas");
+const fs = require("fs");
+const path = require("path");
+const Sensors = require("../../libraries/sensors.js");
+
+let config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json")));
+
+const width = 480;
+const height = 480;
+
+let sensorValue = "0";
+let sensors = new Sensors();
+
+if (!sensors.checkIfSensorExists(config.sensorPath)) {
+  config.sensorPath = sensors.provideExistingSensor();
+  fs.writeFileSync(path.join(__dirname, "config.json"), JSON.stringify(config));
+}
+
+function wrapUp() {
+  sensors.disableSensors();
+}
+
+function reloadConfig() {
+  config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json")));
+}
+
+const canvas = createCanvas(width, height);
+const context = canvas.getContext("2d");
+
+function renderFrame() {
+  sensorValue = sensors.rateLimitedGetSensorValueByPath(config.sensorPath, "current", config.refreshFrequency);
+
+  // Clear the previous frame's content to not have any weird overlaps etc.
+  context.clearRect(0, 0, 480, 480);
+
+  // These lines of code draw our background colour.
+  context.fillStyle = config.backgroundColour;
+  context.fillRect(0, 0, width, height);
+
+  // These lines of code draw our text.
+  context.font = "bold 40pt Menlo";
+  context.textAlign = "center";
+  context.fillStyle = config.textColour;
+  context.fillText("Hello Sensor: " + sensorValue, 240, 240);
+
+  // This line sends it to the display.
+  return canvas.toBuffer("image/jpeg", 100).toString("base64");
+}
+
+function renderPreview() {
+  sensors = new Sensors();
+  reloadConfig();
+  return renderFrame();
+}
+
+module.exports = {
+  // Giving the app access to the functions for recreating previews and rendering frames.
+  renderFrame,
+  renderPreview,
+
+  // Providing the app with information about the theme.
+  info: {
+    title: "Hello world", // This will be displayed in the UI.
+    description: "My first theme.", // This can be much longer and can talk a bunch about the theme.
+    preview: renderPreview(), // This just inserts the preview here.
+    hasConfig: true, // We're using a configuration file, so we're keeping this on.
+    requiresSensors: true, // We're not using system sensors now, let's keep it true.
+    controllableParameters: { // This contains the controllable parameters for user customisation.
+      backgroundColour: { // We can reference these in the code, as above.
+        type: "colour", // This sets how the parameter is understood by the app and shown in the UI.
+        title: "Background Colour", // This is the custom title that'll be displayed next to the UI element for changing its value.
+        defaultValue: "#000000", // This gives the user some baseline to return to.
+      },
+      textColour: {
+        type: "colour",
+        title: "Text Colour",
+        defaultValue: "#ffffff",
+      },
+      sensorPath: {
+        type: "sensor",
+        title: "Sensor",
+      },
+      refreshFrequency: {
+        type: "range",
+        title: "Sensor refresh frequency (in ms)",
+        defaultValue: 3000,
+        min: 50,
+        max: 6000,
+        step: 2,
+        typeofValue: "integer",
+      },
+    },
+  },
+};
+```
