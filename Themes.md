@@ -1,3 +1,4 @@
+This is a work in progress wiki, there's some stuff still missing; however, it should be just enough to get started with making themes.
 # How does the theming system work?
 Every theme is a script that's ran by the Node.JS runtime in a worker thread. To make things simple, you could say its it's own tiny program. Have you ever used the HTML Canvas element to draw stuff on the screen? It's pretty much that. I'll include a theme template below and explain how each part works.
 # Let's create a Hello World theme together!
