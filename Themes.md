@@ -87,3 +87,32 @@ function renderPreview() {
 ```
 First, we reload the configuration to apply all changes, and then we render a single frame to be displayed in the theme picker. Easy peasy. You might notice here that you can do a bunch of things while rendering the preview. You might choose to render a different frame while previewing, you might choose to simply load a pre-created preview and display it, etc.
 ## Letting the app know what the theme is, what it can do, and what it isn't.
+The app needs to know the capabilities, needs, and relevant functions of the theme to work. Here's the section for this theme:
+```javascript
+module.exports = {
+  // Giving the app access to the functions for recreating previews and rendering frames.
+  renderFrame,
+  renderPreview,
+
+  // Providing the app with information about the theme.
+  info: {
+    title: "Hello world", // This will be displayed in the UI.
+    description: "My first theme.", // This can be much longer and can talk a bunch about the theme.
+    preview: renderPreview(), // This just inserts the preview here.
+    hasConfig: true, // We're using a configuration file, so we're keeping this on.
+    requiresSensors: false, // We're not using system sensors, so we're keeping this off.
+    controllableParameters: { // This contains the controllable parameters for user customisation.
+      backgroundColour: { // We can reference these in the code, as above.
+        type: "colour", // This sets how the parameter is understood by the app and shown in the UI.
+        title: "Background Colour", // This is the custom title that'll be displayed next to the UI element for changing its value.
+        defaultValue: "#000000", // This gives the user some baseline to return to.
+      },
+      textColour: {
+        type: "colour",
+        title: "Text Colour",
+        defaultValue: "#ffffff",
+      },
+    },
+  },
+};
+```
