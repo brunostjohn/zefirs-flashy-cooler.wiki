@@ -9,6 +9,7 @@ themes/
 │  ├─ theme.js
 │  ├─ config.json
 ```
+`theme.js` is the file where all the theme's code is located. `config.json` contains all controllable parameters saved by the user like colours, values, text, etc.
 ## Importing modules.
 First, we need to import all the modules that we need. Since we're creating a basic theme, we only need 3.
 ````javascript
@@ -20,3 +21,52 @@ The first module is the Canvas, it's what handles drawing on the screen. We're u
 The 2nd module is `fs` which handles reading and writing to the computer's storage. The 3rd module is `path` which will tremendously help you with loading files.
 ## Loading a configuration file.
 To make use of controllable parameters (a way for users to customise your theme and give it a personal touch), your theme needs a configuration file. It **needs** to be called `config.json` and be in the same folder as the theme's script (`theme.js`).
+```javascript
+let config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json")));
+```
+This line of code will load the configuration file, and turn it into a JavaScript object from which values can be loaded.
+## Creating the Canvas.
+Now, we need to create the object onto which we will be drawing stuff.
+```javascript
+const width = 480;
+const height = 480;
+
+const canvas = createCanvas(width, height);
+const context = canvas.getContext("2d");
+````
+We're using constants because it's unlikely to change. These lines create the Canvas and allow us to draw.
+## Drawing stuff.
+Now, onto the good part, let's draw stuff onto the display. Most of the hard work is already done for you in the background; however, there's still some stuff we need to take care of
+### The renderFrame() function.
+This function is where all the drawing happens, let me explain how it works first. The theme renderer will call this function every time a new frame is needed (at the moment its 25 times per second; however, in the future, users will be able to adjust the FPS limit), therefore, it's worth remembering to optimise everything as much as you can to not eat up too much CPU. This function **has to** return a base64d JPEG frame of your theme. This is handled by the return statement which will stay pretty much the same throughout most themes so you don't really have to worry about it.
+### Okay, let's actually draw something.
+Let's start with a boilerplate template for the renderFrame() function.
+```javascript
+function renderFrame() {
+  context.clearRect(0, 0, 480, 480);
+  // your theme's code goes here
+  return canvas.toBuffer("image/jpeg", 100).toString("base64");
+}
+```
+### Let there be light.
+This is enough to get a lovely black screen on the cooler. Of course, we don't want it to have nothing on so let's get some text onto there. The lines below use the Canvas element and explaining how it works is a bit beyond the scope of this. You can learn how it works [here](https://www.w3schools.com/html/html5_canvas.asp).
+```javascript
+function renderFrame() {
+  // Clear the previous frame's content to not have any weird overlaps etc.
+  context.clearRect(0, 0, 480, 480);
+
+  // These lines of code draw our background colour.
+  context.fillStyle = config.backgroundColour;
+  context.fillRect(0, 0, width, height);
+
+  // These lines of code draw our text.
+  context.font = "bold 40pt Menlo";
+  context.textAlign = "center";
+  context.fillStyle = config.textColour;
+  context.fillText("Hello World!", 240, 240);
+
+  // This line sends it to the display.
+  return canvas.toBuffer("image/jpeg", 100).toString("base64");
+}
+```
+You might have noticed that we mention the config a few times. That is because we want the user to be able to control the background and text colour. This will be explained in the subsequent parts of this guide.
