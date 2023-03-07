@@ -70,3 +70,20 @@ function renderFrame() {
 }
 ```
 You might have noticed that we mention the config a few times. That is because we want the user to be able to control the background and text colour. This will be explained in the subsequent parts of this guide.
+### Rendering previews.
+You might notice that the app renders previews of each and every theme before running. We need a function in our theme to handle this.
+First, let's talk about what happens when parameters are changed. When the user changes a controllable parameter (colour, text, whatever) the theme needs to reload its configuration to reflect the changes. Why not contain that in a function? Here's one that all my themes use and should work for you.
+```javascript
+function reloadConfig() {
+  config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json")));
+}
+```
+Now that we have something to update the theme when changes are applied, let's render a preview
+```javascript
+function renderPreview() {
+  reloadConfig();
+  return renderFrame();
+}
+```
+First, we reload the configuration to apply all changes, and then we render a single frame to be displayed in the theme picker. Easy peasy. You might notice here that you can do a bunch of things while rendering the preview. You might choose to render a different frame while previewing, you might choose to simply load a pre-created preview and display it, etc.
+## Letting the app know what the theme is, what it can do, and what it isn't.
