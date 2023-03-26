@@ -46,7 +46,7 @@ Let's start with a boilerplate template for the renderFrame() function.
 function renderFrame() {
   context.clearRect(0, 0, 480, 480);
   // your theme's code goes here
-  return canvas.toBuffer("image/jpeg", 100).toString("base64");
+  return canvas.toBuffer("image/jpeg", 100);
 }
 ```
 ### Let there be light.
@@ -67,7 +67,7 @@ function renderFrame() {
   context.fillText("Hello World!", 240, 240);
 
   // This line sends it to the display.
-  return canvas.toBuffer("image/jpeg", 100).toString("base64");
+  return canvas.toBuffer("image/jpeg", 100);
 }
 ```
 You might have noticed that we mention the config a few times. That is because we want the user to be able to control the background and text colour. This will be explained in the subsequent parts of this guide.
@@ -265,7 +265,7 @@ function renderFrame() {
   context.fillText("Hello Sensor: " + sensorValue, 240, 240);
 
   // This line sends it to the display.
-  return canvas.toBuffer("image/jpeg", 100).toString("base64");
+  return canvas.toBuffer("image/jpeg", 100));
 }
 
 function renderPreview() {
